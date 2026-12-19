@@ -8,6 +8,9 @@ name: Build Führungsfunk
 on:
   push:
     branches: [main]
+  # P3 (19.12.2026): Tests auch bei jedem PR. Gebaut und hochgeladen wird nur nach dem Merge.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -15,12 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Prüfen, bauen und hochladen
+  test:
+    name: Tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
 
     steps:
       - uses: actions/checkout@v7
@@ -40,6 +42,21 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm test
+
+
+  build:
+    name: Bauen und hochladen
+    needs: [test]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: false
 
       - name: Kurz-SHA
         id: version
